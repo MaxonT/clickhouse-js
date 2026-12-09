@@ -1,0 +1,25 @@
+name: result-close-integration
+on:
+  push:
+    branches: ['tmp/ci-*']
+permissions:
+  contents: read
+jobs:
+  integration:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Start ClickHouse
+        uses: hoverkraft-tech/compose-action@b659c744ee9bed25aea2307c017ad849bd104433
+        env:
+          CLICKHOUSE_VERSION: latest
+        with:
+          compose-file: docker-compose.yml
+          down-flags: --volumes
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - run: npm install
+      - run: echo '127.0.0.1 server.clickhouseconnect.test' | sudo tee -a /etc/hosts
+      - run: npm run test:node:integration:tls -- --run --maxWorkers=1
