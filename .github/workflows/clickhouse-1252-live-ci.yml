@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 2
+          fetch-depth: 3
       - name: Start ClickHouse
         uses: hoverkraft-tech/compose-action@b659c744ee9bed25aea2307c017ad849bd104433
         env:
@@ -31,13 +31,13 @@ jobs:
           git show e3c2fc9344e9e5a7d231c137503375ce344fe038:packages/client-node/src/result_set.ts > packages/client-node/src/result_set.ts
           git show e3c2fc9344e9e5a7d231c137503375ce344fe038:packages/client-node/src/connection/compression.ts > packages/client-node/src/connection/compression.ts
           set +e
-          npm run test:node:integration -- --run --maxWorkers=1 node_result_set_stop_logging > /tmp/base.log 2>&1
+          npm --prefix packages/client-node run test:integration -- --run --maxWorkers=1 node_result_set_stop_logging > /tmp/base.log 2>&1
           status=$?
           set -e
           cat /tmp/base.log
           cp /tmp/result_set.ts packages/client-node/src/result_set.ts
           cp /tmp/compression.ts packages/client-node/src/connection/compression.ts
           test "$status" -ne 0
-          grep -E 'Tests +[1-9][0-9]* failed' /tmp/base.log
+          grep -q 'AssertionError' /tmp/base.log
       - name: Check regression on patch
-        run: npm run test:node:integration -- --run --maxWorkers=1 node_result_set_stop_logging
+        run: npm --prefix packages/client-node run test:integration -- --run --maxWorkers=1 node_result_set_stop_logging
